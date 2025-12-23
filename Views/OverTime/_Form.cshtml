@@ -1,0 +1,173 @@
+@model EmployeeManagement.Models.OverTime
+
+<form id="overTimeForm" asp-action="@(Model.Id == 0 ? "Create" : "Edit")">
+    <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">@((Model.Id == 0 ? "Add" : "Edit") + " OverTime")</h4>
+    </div>
+    <div class="modal-body">
+        <div id="modal-alert-container"></div>
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Id" />
+        
+        <div class="form-group">
+            <label asp-for="EmployeeId" class="control-label">NIK (Employee)</label>
+            <select asp-for="EmployeeId" class="form-control" asp-items="ViewBag.Employees">
+                <option value="">-- Select NIK --</option>
+            </select>
+            <span asp-validation-for="EmployeeId" class="text-danger"></span>
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="TimeStart" class="control-label">Time Start</label>
+            <div class="input-group">
+                <input asp-for="TimeStart" type="text" class="form-control pull-right" id="timeStartInput" onchange="calculateHours()" />
+                <div class="input-group-addon">
+                    <i class="fa fa-clock-o"></i>
+                </div>
+            </div>
+            <span asp-validation-for="TimeStart" class="text-danger"></span>
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="TimeFinish" class="control-label">Time Finish</label>
+            <div class="input-group">
+                <input asp-for="TimeFinish" type="text" class="form-control pull-right" id="timeFinishInput" onchange="calculateHours()" />
+                <div class="input-group-addon">
+                    <i class="fa fa-clock-o"></i>
+                </div>
+            </div>
+            <span asp-validation-for="TimeFinish" class="text-danger"></span>
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="ActualHours" class="control-label">Actual Hours</label>
+            <input asp-for="ActualHours" class="form-control" id="actualHours" readonly />
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="CalculatedHours" class="control-label">Calculated Hours</label>
+            <input asp-for="CalculatedHours" class="form-control" id="calculatedHours" readonly />
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmit">Save changes</button>
+    </div>
+</form>
+
+<script>
+    $(document).ready(function() {
+        function initializeSingleDateTimePicker(selector, initialMoment) {
+            $(selector).daterangepicker({
+                singleDatePicker: true,
+                timePicker: true,
+                timePicker24Hour: true,
+                timePickerIncrement: 1,
+                startDate: initialMoment,
+                locale: {
+                    format: 'MM/DD/YYYY HH:mm'
+                }
+            }, function(start, end, label) {
+                $(selector).val(start.format('MM/DD/YYYY HH:mm'));
+                calculateHours();
+            });
+            $(selector).val(initialMoment.format('MM/DD/YYYY HH:mm'));
+        }
+
+        var currentTime = moment();
+        var initialStartTime = moment('@Model.TimeStart.ToString("MM/dd/yyyy HH:mm")', 'MM/DD/YYYY HH:mm');
+        var initialFinishTime = moment('@Model.TimeFinish.ToString("MM/dd/yyyy HH:mm")', 'MM/DD/YYYY HH:mm');
+        
+        if (!initialStartTime.isValid() || initialStartTime.year() < 2000) { 
+            initialStartTime = currentTime;
+        }
+        if (!initialFinishTime.isValid() || initialFinishTime.year() < 2000) {
+            initialFinishTime = currentTime;
+        }
+
+        initializeSingleDateTimePicker('#timeStartInput', initialStartTime);
+        initializeSingleDateTimePicker('#timeFinishInput', initialFinishTime);
+
+        calculateHours(); 
+    });
+
+    function calculateHours() {
+        var startStr = $('#timeStartInput').val();
+        var finishStr = $('#timeFinishInput').val();
+        
+        if (startStr && finishStr) {
+            var start = moment(startStr, 'MM/DD/YYYY HH:mm');
+            var finish = moment(finishStr, 'MM/DD/YYYY HH:mm');
+            
+            if (!start.isValid() || !finish.isValid()) {
+                $('#modal-alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>Invalid date format. Please use MM/DD/YYYY HH:mm.</div>');
+                $('#actualHours').val('');
+                $('#calculatedHours').val('');
+                return;
+            }
+
+            if (finish.isSameOrBefore(start)) {
+                $('#modal-alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>Time Finish must be after Time Start.</div>');
+                $('#actualHours').val('');
+                $('#calculatedHours').val('');
+                $('#btnSubmit').prop('disabled', true);
+                return;
+            }
+            
+            var diffHrs = Math.floor(moment.duration(finish.diff(start)).asHours()); 
+            
+            if (diffHrs == 0) {
+                 $('#modal-alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>Actual Hours cannot be 0. Time difference must be at least 1 hour after rounding down.</div>');
+                 $('#actualHours').val('');
+                 $('#calculatedHours').val('');
+                 $('#btnSubmit').prop('disabled', true);
+                 return;
+            }
+
+
+            $('#actualHours').val(diffHrs);
+            $('#calculatedHours').val(diffHrs * 2);
+            $('#modal-alert-container').empty(); 
+
+            if (diffHrs > 3) {
+                 $('#modal-alert-container').html('<div class="alert alert-warning alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-warning"></i> Warning!</h4>Actual Hours cannot be more than 3 hours.</div>');
+                $('#btnSubmit').prop('disabled', true);
+            } else {
+                 $('#modal-alert-container').empty();
+                 $('#btnSubmit').prop('disabled', false);
+            }
+        }
+    }
+
+    $('#overTimeForm').submit(function (e) {
+        e.preventDefault();
+        
+        let actualHours = parseInt($('#actualHours').val()); 
+        if (isNaN(actualHours) || actualHours == 0 || actualHours > 3) { 
+             $('#modal-alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>Invalid Actual Hours. Must be between 1 and 3.</div>');
+             return;
+        }
+
+        var form = $(this);
+        $.ajax({
+            type: form.attr('method'),
+            url: form.attr('action'),
+            data: form.serialize(),
+            success: function (response) {
+                if (response.success) {
+                    $('#modal-overtime').modal('hide');
+                    location.reload();
+                } else {
+                     if(response.message) {
+                        $('#modal-alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>' + response.message + '</div>');
+                    } else {
+                        $('#modal-content').html(response);
+                    }
+                }
+            }
+        });
+    });
+</script>

@@ -1,0 +1,120 @@
+@model IEnumerable<EmployeeManagement.Models.Employee>
+
+@{
+    ViewData["Title"] = "Employee List";
+}
+
+<div class="box box-primary">
+    <div class="box-header with-border">
+        <h3 class="box-title">Employee List</h3>
+        <div class="box-tools pull-right">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openEmployeeModal(0)">
+                <i class="fa fa-plus"></i> Add Employee
+            </button>
+        </div>
+    </div>
+    <!-- /.box-header -->
+    <div class="box-body">
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th style="width: 10px">No</th>
+                    <th>NIK</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Position</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = (ViewBag.Page - 1) * ViewBag.PageSize + 1; }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@i</td>
+                        <td>@item.NIK</td>
+                        <td>@item.Name</td>
+                        <td>@item.Department?.Name</td>
+                        <td>@item.Position</td>
+                        <td>
+                            <button class="btn btn-warning btn-xs" onclick="openEmployeeModal(@item.Id)"><i class="fa fa-pencil"></i></button>
+                            <button class="btn btn-danger btn-xs" onclick="deleteEmployee(@item.Id)"><i class="fa fa-trash-o"></i></button>
+                        </td>
+                    </tr>
+                    i++;
+                }
+            </tbody>
+        </table>
+    </div>
+    <!-- /.box-body -->
+    <div class="box-footer clearfix">
+        <div class="pull-left">
+            Page @ViewBag.Page of @ViewBag.TotalPages
+        </div>
+        @if (ViewBag.TotalPages > 1)
+        {
+            <ul class="pagination pagination-sm no-margin pull-right">
+                @if (ViewBag.Page > 1)
+                {
+                    <li><a href="@Url.Action("Index", new { page = ViewBag.Page - 1 })">&laquo;</a></li>
+                }
+                else
+                {
+                    <li class="disabled"><a href="#">&laquo;</a></li>
+                }
+
+                @for (int p = 1; p <= ViewBag.TotalPages; p++)
+                {
+                    <li class="@(p == ViewBag.Page ? "active" : "")">
+                        <a href="@Url.Action("Index", new { page = p })">@p</a>
+                    </li>
+                }
+
+                @if (ViewBag.Page < ViewBag.TotalPages)
+                {
+                    <li><a href="@Url.Action("Index", new { page = ViewBag.Page + 1 })">&raquo;</a></li>
+                }
+                else
+                {
+                    <li class="disabled"><a href="#">&raquo;</a></li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="modal-employee">
+    <div class="modal-dialog">
+        <div class="modal-content" id="modal-content">
+            <!-- Content loaded via AJAX -->
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openEmployeeModal(id) {
+            var url = id === 0 ? '@Url.Action("Create", "Employee")' : '@Url.Action("Edit", "Employee")/' + id;
+            
+            $.get(url, function (data) {
+                $('#modal-content').html(data);
+                $('#modal-employee').modal('show');
+            });
+        }
+        
+        function deleteEmployee(id) {
+            if (confirm('Are you sure you want to delete this employee?')) {
+                $.post('@Url.Action("Delete", "Employee")/' + id, function (response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        // Display error in the main alert container
+                        $('#alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>' + response.message + '</div>');
+                        // Scroll to top to see alert
+                        $('html, body').animate({ scrollTop: 0 }, 'fast');
+                    }
+                });
+            }
+        }
+    </script>
+}

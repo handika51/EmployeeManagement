@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row">
+    <div class="col-lg-6 col-xs-6">
+        <div class="small-box bg-aqua">
+            <div class="inner">
+                <h3>Employee</h3>
+                <p>Manage Employees</p>
+            </div>
+            <div class="icon">
+                <i class="fa fa-users"></i>
+            </div>
+            <a asp-controller="Employee" asp-action="Index" class="small-box-footer">More info <i class="fa fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+    <div class="col-lg-6 col-xs-6">
+        <div class="small-box bg-green">
+            <div class="inner">
+                <h3>Over Time Entry</h3>
+                <p>Manage Over Time</p>
+            </div>
+            <div class="icon">
+                <i class="fa fa-clock-o"></i>
+            </div>
+            <a asp-controller="OverTime" asp-action="Index" class="small-box-footer">More info <i class="fa fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+</div>

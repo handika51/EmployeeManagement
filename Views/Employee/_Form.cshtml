@@ -1,0 +1,206 @@
+@using EmployeeManagement.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext _context
+@model EmployeeManagement.Models.Employee
+@{
+    // Razor Variable for Position Select Items
+    var positions = new List<SelectListItem>
+    {
+        new SelectListItem { Value = "", Text = "-- Select Position --" },
+        new SelectListItem { Value = "Operator", Text = "Operator" },
+        new SelectListItem { Value = "Technician", Text = "Technician" },
+        new SelectListItem { Value = "Leader", Text = "Leader" },
+        new SelectListItem { Value = "Supervisor", Text = "Supervisor" },
+        new SelectListItem { Value = "Manager", Text = "Manager" }
+    };
+
+    // In-View Database Access for Allowances
+    // Fetching any custom allowances already stored in the DB to demonstrate direct DB access in View
+    var dbAllowances = _context.Employees
+        .Where(e => e.Allowances != null)
+        .Select(e => e.Allowances)
+        .AsEnumerable()
+        .SelectMany(a => a.Split(','))
+        .Distinct()
+        .ToList();
+
+    var defaultAllowances = new List<string> { "BPJS", "Laptop", "Meal" };
+    var allAllowances = defaultAllowances.Union(dbAllowances).Distinct().ToList();
+}
+
+<form id="employeeForm" asp-action="@(Model.Id == 0 ? "Create" : "Edit")">
+    <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <h4 class="modal-title">@((Model.Id == 0 ? "Add" : "Edit") + " Employee")</h4>
+    </div>
+    <div class="modal-body">
+        <div id="modal-alert-container"></div>
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Id" id="employeeId" />
+        
+        <div class="form-group">
+            <label asp-for="NIK" class="control-label"></label>
+            <input asp-for="NIK" class="form-control" id="nikInput" onblur="checkNikUniqueness()" oninput="this.value = this.value.replace(/[^0-9]/g, '')" maxlength="20" />
+            <span asp-validation-for="NIK" class="text-danger"></span>
+            <div id="nikUniquenessError" class="text-danger"></div>
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="Name" class="control-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="DepartmentId" class="control-label">Department</label>
+            <!-- ViewBag usage for Department Select -->
+            <select asp-for="DepartmentId" class="form-control" asp-items="ViewBag.Departments">
+                <option value="">-- Select Department --</option>
+            </select>
+            <span asp-validation-for="DepartmentId" class="text-danger"></span>
+        </div>
+        
+        <div class="form-group">
+            <label asp-for="Position" class="control-label"></label>
+            <!-- Razor Variable usage for Position Select -->
+            <select asp-for="Position" class="form-control" id="positionSelect" onchange="updateAllowances()" asp-items="positions"></select>
+            <span asp-validation-for="Position" class="text-danger"></span>
+        </div>
+        
+        <div class="form-group">
+            <label>Allowances</label>
+            @foreach (var allowance in allAllowances)
+            {
+                var isLaptop = allowance == "Laptop";
+                var isMeal = allowance == "Meal";
+                var divId = isLaptop ? "allowance-laptop" : (isMeal ? "allowance-meal" : "");
+                var isChecked = false;
+                
+                // Check if the allowance is in the model's current allowances (for edit mode)
+                if (Model.Allowances != null && Model.Allowances.Split(',').Contains(allowance))
+                {
+                    isChecked = true;
+                }
+                
+                <div class="checkbox" id="@divId">
+                    <label>
+                        <input type="checkbox" name="allowanceCheck" value="@allowance" 
+                               checked="@(isChecked ? "checked" : null)"> 
+                        @allowance
+                    </label>
+                </div>
+            }
+            <input type="hidden" asp-for="Allowances" id="allowancesInput" />
+            <span asp-validation-for="Allowances" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitEmployee">Save changes</button>
+    </div>
+</form>
+
+<script>
+    // Initial update on load (for edit)
+    $(document).ready(function() {
+        updateAllowances();
+        
+        // Populate checkboxes based on model is handled in Razor loop now, 
+        // but let's keep the explicit check for Laptop/Meal if needed or rely on Razor logic above.
+        // The Razor logic handles 'checked' attribute based on Model.Allowances.
+        // However, the JS updateAllowances might hide/uncheck things, so we need to be careful.
+    });
+
+    function checkNikUniqueness() {
+        var nik = $('#nikInput').val();
+        var employeeId = $('#employeeId').val(); // Get current employee ID for edit scenarios
+
+        // Client-side validation: Numeric check is handled by oninput, check length here
+        if (nik) {
+            if (nik.length < 16) {
+                $('#nikUniquenessError').text('NIK must be at least 16 digits.');
+                $('#btnSubmitEmployee').prop('disabled', true);
+                return;
+            }
+
+            $.get('@Url.Action("CheckNikUniqueness", "Employee")', { nik: nik, id: employeeId }, function(response) {
+                if (!response.isUnique) {
+                    $('#nikUniquenessError').text('NIK already exists. Please choose a different one.');
+                    $('#btnSubmitEmployee').prop('disabled', true);
+                } else {
+                    $('#nikUniquenessError').text('');
+                    $('#btnSubmitEmployee').prop('disabled', false);
+                }
+            });
+        } else {
+            $('#nikUniquenessError').text('');
+            $('#btnSubmitEmployee').prop('disabled', false); // Enable if NIK is empty, assuming [Required] handles it
+        }
+    }
+
+    $('#employeeForm').submit(function (e) {
+        e.preventDefault();
+        
+        // Check NIK length again on submit just in case
+        var nik = $('#nikInput').val();
+        if (nik && nik.length < 16) {
+             $('#nikUniquenessError').text('NIK must be at least 16 digits.');
+             return;
+        }
+
+        // Ensure client-side NIK check is passed before final submission
+        if ($('#nikUniquenessError').text() !== '') {
+            return;
+        }
+
+        // Collect allowance values
+        var selectedAllowances = [];
+        $('input[name="allowanceCheck"]:checked').each(function() {
+            selectedAllowances.push($(this).val());
+        });
+        
+        $('#allowancesInput').val(selectedAllowances.join(","));
+
+        var form = $(this);
+        $.ajax({
+            type: form.attr('method'),
+            url: form.attr('action'),
+            data: form.serialize(),
+            success: function (response) {
+                if (response.success) {
+                    $('#modal-employee').modal('hide');
+                    location.reload(); // Simple reload for now
+                } else {
+                    if(response.message) {
+                        $('#modal-alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>' + response.message + '</div>');
+                    } else {
+                        // Replace modal content with validation errors
+                        $('#modal-content').html(response);
+                    }
+                }
+            }
+        });
+    });
+
+    function updateAllowances() {
+        var position = $('#positionSelect').val();
+        
+        // "Laptop" checkbox: Visible only for Supervisor and Manager.
+        if (position === 'Supervisor' || position === 'Manager') {
+            $('#allowance-laptop').show();
+        } else {
+            $('#allowance-laptop').hide();
+            $('#allowance-laptop input').prop('checked', false);
+        }
+
+        // "Meal" checkbox: Not available/disabled for Manager.
+        if (position === 'Manager') {
+            $('#allowance-meal').hide(); // Or disable
+             $('#allowance-meal input').prop('checked', false);
+        } else {
+            $('#allowance-meal').show();
+        }
+    }
+</script>

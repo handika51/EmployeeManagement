@@ -1,0 +1,32 @@
+# Visual Studio and .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.bak
+*.log
+*.pdb
+*.dll
+*.exe
+*.tmp
+*.csproj.user
+*.dbmdl
+
+# Package Manager
+# typically for node_modules, but for .NET the equivalent usually goes into obj/bin
+# For wwwroot/lib (frontend dependencies like AdminLTE, Bootstrap, jQuery)
+wwwroot/lib/
+
+# Local SQL Server data
+sql_data/
+
+# User-specific files
+appsettings.Development.json
+
+# Rider
+.idea/
+
+# Dotnet tool restore
+.config/dotnet-tools.json
+.DS_Store

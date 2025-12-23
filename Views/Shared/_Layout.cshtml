@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Employee Management</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/adminlte_2.4.18/bower_components/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/adminlte_2.4.18/bower_components/font-awesome/css/font-awesome.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/adminlte_2.4.18/dist/css/AdminLTE.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/adminlte_2.4.18/dist/css/skins/_all-skins.min.css" asp-append-version="true" />
+    <!-- bootstrap-daterangepicker CSS -->
+    <link rel="stylesheet" href="~/lib/adminlte_2.4.18/bower_components/bootstrap-daterangepicker/daterangepicker.css" asp-append-version="true" />
+    
+</head>
+<body class="hold-transition skin-blue sidebar-mini">
+<div class="wrapper">
+
+  <header class="main-header">
+    <a asp-controller="Home" asp-action="Index" class="logo">
+      <span class="logo-mini"><b>E</b>M</span>
+      <span class="logo-lg"><b>Employee</b>Management</span>
+    </a>
+    <nav class="navbar navbar-static-top">
+      <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
+        <span class="sr-only">Toggle navigation</span>
+      </a>
+
+      <div class="navbar-custom-menu">
+        <ul class="nav navbar-nav">
+          <li class="dropdown user user-menu">
+            <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+              <span class="hidden-xs">Admin</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+  
+  <aside class="main-sidebar">
+    <section class="sidebar">
+      <ul class="sidebar-menu" data-widget="tree">
+        <li class="header">MAIN NAVIGATION</li>
+        <li>
+          <a asp-controller="Home" asp-action="Index">
+            <i class="fa fa-dashboard"></i> <span>Main</span>
+          </a>
+        </li>
+        <li>
+          <a asp-controller="Employee" asp-action="Index">
+            <i class="fa fa-users"></i> <span>Employee</span>
+          </a>
+        </li>
+        <li>
+          <a asp-controller="OverTime" asp-action="Index">
+            <i class="fa fa-clock-o"></i> <span>Over Time Entry</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </aside>
+
+  <div class="content-wrapper">
+    <section class="content-header">
+      <h1>
+        @ViewData["Title"]
+      </h1>
+    </section>
+
+    <section class="content">
+      <div id="alert-container">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                <h4><i class="icon fa fa-check"></i> Success!</h4>
+                @TempData["SuccessMessage"]
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                <h4><i class="icon fa fa-ban"></i> Error!</h4>
+                @TempData["ErrorMessage"]
+            </div>
+        }
+      </div>
+      @RenderBody()
+    </section>
+  </div>
+
+  <footer class="main-footer">
+    <div class="pull-right hidden-xs">
+      <b>Version</b> 1.0.0
+    </div>
+    <strong>&copy; 2025 - EmployeeManagement.</strong> All rights
+    reserved.
+  </footer>
+
+</div>
+    
+    <script src="~/lib/adminlte_2.4.18/bower_components/jquery/dist/jquery.min.js" asp-append-version="true"></script>   
+    <script src="~/lib/adminlte_2.4.18/bower_components/bootstrap/dist/js/bootstrap.min.js" asp-append-version="true"></script>
+    <!-- Moment.js and bootstrap-daterangepicker JS -->
+    <script src="~/lib/adminlte_2.4.18/bower_components/moment/moment.js" asp-append-version="true"></script>
+    <script src="~/lib/adminlte_2.4.18/bower_components/bootstrap-daterangepicker/daterangepicker.js" asp-append-version="true"></script>
+    <script src="~/lib/adminlte_2.4.18/dist/js/adminlte.min.js" asp-append-version="true"></script>   
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

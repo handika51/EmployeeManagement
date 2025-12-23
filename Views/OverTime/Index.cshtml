@@ -1,0 +1,116 @@
+@model IEnumerable<EmployeeManagement.Models.OverTime>
+
+@{
+    ViewData["Title"] = "OverTime List";
+}
+
+<div class="box box-primary">
+    <div class="box-header with-border">
+        <h3 class="box-title">OverTime List</h3>
+        <div class="box-tools pull-right">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openOverTimeModal(0)">
+                <i class="fa fa-plus"></i> Add New
+            </button>
+        </div>
+    </div>
+    <div class="box-body">
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th style="width: 10px">No</th>
+                    <th>NIK</th>
+                    <th>Time Start</th>
+                    <th>Time Finish</th>
+                    <th>Actual Hours</th>
+                    <th>Calculated Hours</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = (ViewBag.Page - 1) * ViewBag.PageSize + 1; }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@i</td>
+                        <td>@item.Employee?.NIK</td>
+                        <td>@item.TimeStart.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.TimeFinish.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.ActualHours.ToString("0")</td>
+                        <td>@item.CalculatedHours.ToString("0")</td>
+                        <td>
+                            <button class="btn btn-warning btn-xs" onclick="openOverTimeModal(@item.Id)"><i class="fa fa-pencil"></i></button>
+                            <button class="btn btn-danger btn-xs" onclick="deleteOverTime(@item.Id)"><i class="fa fa-trash-o"></i></button>
+                        </td>
+                    </tr>
+                    i++;
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="box-footer clearfix">
+        <div class="pull-left">
+            Page @ViewBag.Page of @ViewBag.TotalPages
+        </div>
+        @if (ViewBag.TotalPages > 1)
+        {
+            <ul class="pagination pagination-sm no-margin pull-right">
+                @if (ViewBag.Page > 1)
+                {
+                    <li><a href="@Url.Action("Index", new { page = ViewBag.Page - 1 })">&laquo;</a></li>
+                }
+                else
+                {
+                    <li class="disabled"><a href="#">&laquo;</a></li>
+                }
+
+                @for (int index = 1; index <= ViewBag.TotalPages; index++)
+                {
+                    <li class="@(index == ViewBag.Page ? "active" : "")">
+                        <a href="@Url.Action("Index", new { page = index })">@index</a>
+                    </li>
+                }
+
+                @if (ViewBag.Page < ViewBag.TotalPages)
+                {
+                    <li><a href="@Url.Action("Index", new { page = ViewBag.Page + 1 })">&raquo;</a></li>
+                }
+                else
+                {
+                    <li class="disabled"><a href="#">&raquo;</a></li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="modal-overtime">
+    <div class="modal-dialog">
+        <div class="modal-content" id="modal-content">
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openOverTimeModal(id) {
+            var url = id ? '@Url.Action("Edit", "OverTime")/' + id : '@Url.Action("Create", "OverTime")';
+            $.get(url, function (data) {
+                $('#modal-content').html(data);
+                $('#modal-overtime').modal('show');
+            });
+        }
+        
+        function deleteOverTime(id) {
+            if (confirm('Are you sure you want to delete this record?')) {
+                $.post('@Url.Action("Delete", "OverTime")/' + id, function (response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        $('#alert-container').html('<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-ban"></i> Error!</h4>' + response.message + '</div>');
+                        $('html, body').animate({ scrollTop: 0 }, 'fast');
+                    }
+                });
+            }
+        }
+    </script>
+}
